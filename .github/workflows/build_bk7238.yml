@@ -45,6 +45,8 @@ jobs:
       - name: Compile OpenBK7238 (${{ matrix.flash_size }})
         run: |
           if [ "${{ matrix.flash_size }}" = "4M" ]; then
+            make prebuild_OpenBK7238
+            sed -i 's/$(CFG_SOC_NAME_STR)_2M\.1220\.bin/$(CFG_SOC_NAME_STR)_4M.1220.bin/g; s/$(CFG_SOC_NAME_STR)_bsp_uart_2M\.1220\.bin/$(CFG_SOC_NAME_STR)_bsp_uart_4M.1220.bin/g' sdk/beken_freertos_sdk/application.mk
             make APP_VERSION="${{ steps.meta.outputs.version }}" APP_NAME=OpenBK7238 VARIANT="default" FLASH_SIZE=4M OpenBK7238
           else
             make APP_VERSION="${{ steps.meta.outputs.version }}" APP_NAME=OpenBK7238 VARIANT="default" OpenBK7238
