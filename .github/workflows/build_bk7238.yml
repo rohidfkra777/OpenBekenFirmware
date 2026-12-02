@@ -1,0 +1,65 @@
+name: Build OpenBK7238 (WS01TPF-E)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      version_suffix:
+        description: "Opsional: akhiran versi custom (misal: v1)"
+        required: false
+        default: ""
+        type: string
+
+env:
+  APP_NAME: OpenBK7238
+
+jobs:
+  build_bk7238:
+    name: Build OpenBK7238 (${{ matrix.flash_size }})
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        flash_size: ["2M", "4M"]
+
+    steps:
+      - name: Source checkout
+        uses: actions/checkout@v5
+
+      - name: Compute firmware version
+        id: meta
+        shell: bash
+        run: |
+          SHORT_SHA="$(git rev-parse --short=8 HEAD)"
+          SUFFIX="${{ inputs.version_suffix }}"
+          if [ -n "$SUFFIX" ]; then
+            VERSION="ws01tpf_${SHORT_SHA}_${SUFFIX}"
+          else
+            VERSION="ws01tpf_${SHORT_SHA}"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Building version: ${VERSION} (FLASH_SIZE=${{ matrix.flash_size }})"
+
+      - name: Compile OpenBK7238 (${{ matrix.flash_size }})
+        run: |
+          if [ "${{ matrix.flash_size }}" = "4M" ]; then
+            make APP_VERSION="${{ steps.meta.outputs.version }}" APP_NAME=OpenBK7238 VARIANT="default" FLASH_SIZE=4M OpenBK7238
+          else
+            make APP_VERSION="${{ steps.meta.outputs.version }}" APP_NAME=OpenBK7238 VARIANT="default" OpenBK7238
+          fi
+
+      - name: Generate SHA-256 checksums
+        run: |
+          cd "output/${{ steps.meta.outputs.version }}"
+          ls -lh
+          sha256sum OpenBK7238* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: OpenBK7238_${{ matrix.flash_size }}_${{ steps.meta.outputs.version }}
+          path: output/${{ steps.meta.outputs.version }}/*
+          if-no-files-found: error

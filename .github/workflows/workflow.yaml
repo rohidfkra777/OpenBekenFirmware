@@ -1,11 +1,6 @@
-name: Build App
+name: Build App (Upstream All Targets)
 on:
-  push:
-    branches:
-      - '**'
-  pull_request:
-    branches: 
-      - '**'
+  workflow_dispatch:
 
 env:
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
